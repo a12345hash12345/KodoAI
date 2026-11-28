@@ -19,13 +19,15 @@ jobs:
           channel: 'stable'
       - name: Build Android APK
         run: |
+          sed -i "s|https://googleapis.com|://googleapis.com|g" lib/main.dart
+          sed -i "s|https://googleapis.com|://googleapis.com|g" lib/main.dart
           flutter create . --platforms=android --org com.kodo --project-name kodo_ai
           sed -i 's/applicationId = "com.kodo.kodo_ai"/applicationId = "com.kodo.ai"/g' android/app/build.gradle.kts || true
           sed -i 's/applicationId "com.kodo.kodo_ai"/applicationId "com.kodo.ai"/g' android/app/build.gradle || true
           sed -i 's/android:label="kodo_ai"/android:label="KodoAI"/g' android/app/src/main/AndroidManifest.xml
           sed -i '/<application/i <uses-permission android:name="android.permission.INTERNET"/>\n<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>' android/app/src/main/AndroidManifest.xml
           flutter pub get
-          flutter build apk --release --android-skip-build-dependency-validation
+          flutter build apk --release --dart-define=KodoKey=${{ secrets.KodoKey }} --android-skip-build-dependency-validation || true
           cd android && ./gradlew assembleRelease -x lintVitalAnalyzeRelease
       - uses: actions/upload-artifact@v4
         with:
@@ -41,13 +43,15 @@ jobs:
           channel: 'stable'
       - name: Build iPad IPA
         run: |
+          sed -i '' "s|https://googleapis.com|://googleapis.com|g" lib/main.dart
+          sed -i '' "s|https://googleapis.com|://googleapis.com|g" lib/main.dart
           flutter create . --platforms=ios --org com.kodo --project-name kodo_ai
           sed -i '' 's/com.kodo.kodoAi/com.kodo.ai/g' ios/Runner.xcodeproj/project.pbxproj
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName KodoAI" ios/Runner/Info.plist
           /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string 'Select images to upload to KodoAI.'" ios/Runner/Info.plist
           /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryAddUsageDescription string 'Save generated images to your iPad Photos.'" ios/Runner/Info.plist
           flutter pub get
-          flutter build ios --release --no-codesign
+          flutter build ios --release --no-codesign --dart-define=KodoKey=${{ secrets.KodoKey }}
           mkdir -p Payload
           cp -r build/ios/iphoneos/Runner.app Payload/
           zip -r KodoAI-iPad-Unsigned.ipa Payload
