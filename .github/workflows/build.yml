@@ -19,8 +19,8 @@ jobs:
           channel: 'stable'
       - name: Build Android APK
         run: |
-          sed -i "s|.*kApiHost.*|const String kApiHost = 'generativelanguage.googleapis.com';|g" lib/main.dart
-          sed -i "s|.*kGeminiApiKey.*|const String kGeminiApiKey = const String.fromEnvironment('KodoKey');|g" lib/main.dart
+          sed -i "s|^const String kApiHost.*|const String kApiHost = 'generativelanguage.googleapis.com';|g" lib/main.dart
+          sed -i "s|^const String kGeminiApiKey.*|const String kGeminiApiKey = const String.fromEnvironment('KodoKey');|g" lib/main.dart
           flutter create . --platforms=android --org com.kodo --project-name kodo_ai
           sed -i 's/applicationId = "com.kodo.kodo_ai"/applicationId = "com.kodo.ai"/g' android/app/build.gradle.kts || true
           sed -i 's/applicationId "com.kodo.kodo_ai"/applicationId "com.kodo.ai"/g' android/app/build.gradle || true
@@ -33,7 +33,6 @@ jobs:
         with:
           name: KodoAI-Android-APK
           path: build/app/outputs/flutter-apk/app-release.apk
-
   build-ipad-ios:
     runs-on: macos-latest
     steps:
@@ -43,17 +42,18 @@ jobs:
           channel: 'stable'
       - name: Build iPad IPA
         run: |
-          sed -i '' "s|.*kApiHost.*|const String kApiHost = 'generativelanguage.googleapis.com';|g" lib/main.dart
-          sed -i '' "s|.*kGeminiApiKey.*|const String kGeminiApiKey = const String.fromEnvironment('KodoKey');|g" lib/main.dart
+          sed -i '' "s|^const String kApiHost.*|const String kApiHost = 'generativelanguage.googleapis.com';|g" lib/main.dart
+          sed -i '' "s|^const String kGeminiApiKey.*|const String kGeminiApiKey = const String.fromEnvironment('KodoKey');|g" lib/main.dart
           flutter create . --platforms=ios --org com.kodo --project-name kodo_ai
           sed -i '' 's/PRODUCT_BUNDLE_IDENTIFIER = [^;]*/PRODUCT_BUNDLE_IDENTIFIER = com.kodo.ai/g' ios/Runner.xcodeproj/project.pbxproj
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName KodoAI" ios/Runner/Info.plist
           /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string 'Select images to upload to KodoAI.'" ios/Runner/Info.plist
           /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryAddUsageDescription string 'Save generated images to your iPad Photos.'" ios/Runner/Info.plist
           flutter pub get
-          flutter build ios --release --no-codesign --dart-define=KodoKey=${{ secrets.KodoKey }}
+          flutter build ios --config-only --release --no-codesign --dart-define=KodoKey=${{ secrets.KodoKey }}
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release -sdk iphoneos -archivePath build/ios/Runner.xcarchive archive CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
           mkdir -p Payload
-          cp -r build/ios/iphoneos/Runner.app Payload/
+          cp -r build/ios/Runner.xcarchive/Products/Applications/Runner.app Payload/
           zip -r KodoAI-iPad-Unsigned.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
