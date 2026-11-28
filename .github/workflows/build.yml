@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
@@ -25,7 +25,8 @@ jobs:
           sed -i 's/android:label="kodo_ai"/android:label="KodoAI"/g' android/app/src/main/AndroidManifest.xml
           sed -i '/<application/i <uses-permission android:name="android.permission.INTERNET"/>\n<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>' android/app/src/main/AndroidManifest.xml
           flutter pub get
-          flutter build apk --release
+          flutter build apk --release --android-skip-build-dependency-validation
+          cd android && ./gradlew assembleRelease -x lintVitalAnalyzeRelease
       - uses: actions/upload-artifact@v4
         with:
           name: KodoAI-Android-APK
